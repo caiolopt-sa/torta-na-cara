@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torta na Cara! 🥧 - Ajudas e Duelos</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Urbanist:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --primary: #f59e0b;
+            --primary-hover: #d97706;
+            --secondary: #ec4899;
+            --text-main: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --danger: #ef4444;
+            --p1-color: #3b82f6;
+            --p2-color: #ec4899;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-gradient); color: var(--text-main); min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow-x: hidden; }
+
+        .container { width: 100%; max-width: 700px; padding: 20px; z-index: 2; position: relative; }
+
+        /* CARDS E TELAS */
+        .game-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: 24px; padding: 40px 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); text-align: center; position: relative; overflow: hidden; }
+        .screen { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .screen.active { display: block; }
+        
+        h1 { font-family: 'Urbanist', sans-serif; font-weight: 900; font-size: 2.8rem; background: linear-gradient(to right, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; text-transform: uppercase; }
+        .subtitle { color: #94a3b8; margin-bottom: 30px; font-size: 1.1rem; }
+
+        /* FORMULÁRIOS E BOTÕES */
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 8px; color: #cbd5e1; font-weight: 600; font-size: 0.95rem; }
+        .form-control { width: 100%; padding: 14px; background: rgba(15, 23, 42, 0.6); border: 2px solid var(--card-border); border-radius: 12px; color: white; font-size: 1.1rem; outline: none; transition: 0.3s; }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 1.2rem; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 15px;}
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, #d97706 100%); color: #1e1b4b; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(245, 158, 11, 0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.05); color: white; border: 1px solid var(--card-border); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+        .btn-half { width: 48%; display: inline-flex; }
+        .btn-row { display: flex; justify-content: space-between; margin-top: 20px; }
+
+        /* SELEÇÃO DE PERSONAGEM */
+        .avatar-selection { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .avatar-btn { font-size: 2.5rem; background: rgba(0,0,0,0.2); border: 2px solid var(--card-border); border-radius: 16px; padding: 10px; cursor: pointer; transition: 0.3s; position: relative; }
+        .avatar-btn:hover { background: rgba(255,255,255,0.1); transform: scale(1.1); }
+        .avatar-btn.selected-p1 { border-color: var(--p1-color); box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); background: rgba(59, 130, 246, 0.2); }
+        .avatar-btn.selected-p2 { border-color: var(--p2-color); box-shadow: 0 0 15px rgba(236, 72, 153, 0.5); background: rgba(236, 72, 153, 0.2); }
+        .avatar-btn.selected-1p { border-color: var(--primary); box-shadow: 0 0 15px rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.2); }
+
+        .anim-idle { animation: float 3s ease-in-out infinite; display: inline-block; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* JOGO / QUESTÕES */
+        .hud-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid var(--card-border); }
+        .player-score-box { display: flex; flex-direction: column; align-items: center; gap: 5px; opacity: 0.5; transition: 0.3s; }
+        .player-score-box.active-turn { opacity: 1; transform: scale(1.1); }
+        .player-score-box.active-turn.p1 { text-shadow: 0 0 10px var(--p1-color); }
+        .player-score-box.active-turn.p2 { text-shadow: 0 0 10px var(--p2-color); }
+        .pscore-name { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; }
+        .pscore-val { font-size: 1.5rem; font-weight: 900; }
+        .pscore-avatar { font-size: 2rem; }
+
+        .turn-indicator { font-size: 1.3rem; font-weight: 800; margin-bottom: 15px; padding: 10px; border-radius: 8px; font-family: 'Urbanist', sans-serif; }
+        .turn-p1 { color: var(--p1-color); background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); }
+        .turn-p2 { color: var(--p2-color); background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.3); }
+        .turn-1p { color: var(--primary); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+        .question-meta { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+        .badge-facil { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .badge-medio { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-dificil { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+        /* AJUDAS (LIFELINES) */
+        .lifelines-bar { background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); padding: 10px 15px; border-radius: 12px; display: inline-flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .help-btn { width: 45px; height: 45px; border-radius: 50%; border: none; font-size: 1.2rem; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .help-btn.lamp { background: linear-gradient(135deg, #fbbf24, #d97706); }
+        .help-btn.brain { background: linear-gradient(135deg, #ec4899, #be185d); }
+        .help-btn.robot { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .help-btn:hover:not(.used) { transform: scale(1.15) translateY(-3px); }
+        .help-btn.used { background: #334155; color: #64748b; cursor: not-allowed; transform: scale(0.9); box-shadow: none; opacity: 0.6; }
+
+        /* MODAL DO AJUDANTE */
+        #helper-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(5px); z-index: 100; display: none; justify-content: center; align-items: center; border-radius: 24px; }
+        .helper-box { background: var(--bg-gradient); border: 2px solid var(--primary); border-radius: 20px; padding: 30px; text-align: center; max-width: 90%; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 30px rgba(245, 158, 11, 0.2); }
+        .helper-avatar { font-size: 4.5rem; margin-bottom: 10px; animation: float 2s infinite; }
+        .helper-title { font-family: 'Urbanist'; font-size: 1.5rem; color: var(--primary); margin-bottom: 15px; }
+        .helper-msg { font-size: 1.2rem; color: white; font-weight: 600; line-height: 1.5; margin-bottom: 25px; }
+
+        .question-box { font-size: 1.3rem; font-weight: 700; line-height: 1.4; margin-bottom: 25px; color: #fff; min-height: 80px; display: flex; align-items: center; justify-content: center;}
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+        .option-btn { position: relative; background: rgba(255,255,255,0.04); border: 2px solid var(--card-border); border-radius: 14px; padding: 16px 20px; text-align: left; color: #e2e8f0; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 15px; overflow: hidden;}
+        .option-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); border-color: #64748b; transform: translateX(5px); }
+        .option-letter { background: rgba(255,255,255,0.1); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--primary); font-weight: 700; flex-shrink: 0;}
+        
+        .option-btn.correct { background: var(--success) !important; border-color: #059669 !important; color: white !important; transform: scale(1.02); }
+        .option-btn.correct .option-letter { background: rgba(0,0,0,0.2); color: white; }
+        .correct-icon { position: absolute; right: 20px; font-size: 1.5rem; color: white; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; }
+        @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* ANIMAÇÃO DA TORTA */
+        #pie-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.9); z-index: 9999; display: none; justify-content: center; align-items: center; pointer-events: none; }
+        .pie-container { position: relative; width: 300px; height: 300px; display: flex; justify-content: center; align-items: center; }
+        .player-face { font-size: 130px; transition: 0.2s; position: absolute; }
+        .flying-pie { font-size: 90px; position: absolute; opacity: 0; transform: scale(0.2) rotate(0deg); }
+        .cream-splat { position: absolute; width: 280px; height: 280px; background: #fffef0; border-radius: 50% 40% 60% 40% / 40% 50% 40% 60%; box-shadow: inset -10px -10px 0 rgba(220,215,180,0.5), 0 10px 20px rgba(0,0,0,0.4); opacity: 0; transform: scale(0); display: flex; justify-content: center; align-items: center; }
+        .splat-text { font-family: 'Urbanist', sans-serif; color: #d97706; font-size: 2.8rem; font-weight: 900; transform: rotate(-10deg); text-shadow: 2px 2px 0 white; }
+
+        .animate-pie .flying-pie { animation: flyIn 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .animate-pie .player-face { animation: faceReact 0.6s linear forwards; }
+        .animate-pie .cream-splat { animation: splatBurst 0.3s 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .screen-shake { animation: shake 0.4s 0.5s ease-in-out; }
+
+        @keyframes flyIn { 0% { transform: scale(0.3) translateY(400px) rotate(0deg); opacity: 1; } 90% { transform: scale(1.2) translateY(10px) rotate(180deg); opacity: 1; } 100% { transform: scale(1.5) translateY(0) rotate(200deg); opacity: 0; } }
+        @keyframes faceReact { 0% { transform: scale(1); } 80% { transform: scale(1.1); } 85% { transform: scale(0.9) cubic-bezier(.36,.07,.19,.97); } 100% { transform: scale(1); opacity: 0.1; } }
+        @keyframes splatBurst { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1.2); opacity: 1; } }
+        @keyframes shake { 0%, 100% { transform: translate(0, 0); } 10%, 30%, 50%, 70%, 90% { transform: translate(-10px, 5px); } 20%, 40%, 60%, 80% { transform: translate(10px, -5px); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* TELA FINAL */
+        .podium { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 30px 0; height: 150px;}
+        .podium-col { display: flex; flex-direction: column; align-items: center; width: 100px; }
+        .podium-avatar { font-size: 3rem; margin-bottom: 10px; animation: float 2s infinite; }
+        .podium-bar { width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #1e1b4b; font-weight: 900; font-size: 1.5rem; border-radius: 8px 8px 0 0; }
+        .p-gold { height: 100px; background: linear-gradient(to top, #d97706, #fcd34d); }
+        .p-silver { height: 70px; background: linear-gradient(to top, #64748b, #cbd5e1); }
+        .p-tie { height: 90px; background: linear-gradient(to top, #047857, #34d399); color: white;}
+    </style>
+</head>
+<body>
+
+    <div class="container" id="main-container">
+        <div class="game-card">
+            
+            <!-- MODAL DE AJUDA -->
+            <div id="helper-modal">
+                <div class="helper-box">
+                    <div class="helper-avatar" id="hm-avatar">🧞‍♂️</div>
+                    <div class="helper-title" id="hm-title">O Gênio diz:</div>
+                    <div class="helper-msg" id="hm-msg">A resposta certa é a A!</div>
+                    <button class="btn btn-primary" onclick="fecharModalAjuda()" style="margin-bottom: 0;">Entendi, Obrigado!</button>
+                </div>
+            </div>
+
+            <!-- MENU PRINCIPAL -->
+            <div id="screen-menu" class="screen active">
+                <h1>Torta na Cara! 🥧</h1>
+                <p class="subtitle">Teste seus conhecimentos. Errou? Leva tortada!</p>
+                
+                <div style="margin-top: 40px;">
+                    <button class="btn btn-primary" onclick="irParaSetup(1)">
+                        <i class="fa-solid fa-user"></i> Modo 1 Jogador
+                    </button>
+                    <button class="btn btn-secondary" onclick="irParaSetup(2)" style="border-color: var(--p2-color); color: white;">
+                        <i class="fa-solid fa-user-group"></i> Modo 2 Jogadores (Duelo)
+                    </button>
+                </div>
+            </div>
+
+            <!-- SETUP JOGADORES -->
+            <div id="screen-setup" class="screen">
+                <h2 style="margin-bottom: 20px; color: var(--primary);" id="setup-title">Criar Personagem</h2>
+                
+                <div id="setup-p1-area">
+                    <div class="input-group">
+                        <label id="label-p1"><i class="fa-solid fa-user" style="color: var(--p1-color)"></i> Nome do Jogador 1</label>
+                        <input type="text" id="input-p1" class="form-control" placeholder="Digite o nome..." autocomplete="off">
+                    </div>
+                    <label style="color:#cbd5e1; font-weight:600; display:block; margin-bottom:10px;">Escolha seu Avatar:</label>
+                    <div class="avatar-selection" id="avatars-p1">
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '👷')">👷</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '👩‍🔬')">👩‍🔬</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '🕵️')">🕵️</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '🥷')">🥷</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '🦸‍♂️')">🦸‍♂️</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(1, '🧙‍♀️')">🧙‍♀️</div>
+                    </div>
+                </div>
+
+                <hr id="setup-divider" style="border: 1px solid var(--card-border); margin: 25px 0; display: none;">
+
+                <div id="setup-p2-area" style="display: none;">
+                    <div class="input-group">
+                        <label><i class="fa-solid fa-user" style="color: var(--p2-color)"></i> Nome do Jogador 2</label>
+                        <input type="text" id="input-p2" class="form-control" placeholder="Digite o nome..." autocomplete="off">
+                    </div>
+                    <label style="color:#cbd5e1; font-weight:600; display:block; margin-bottom:10px;">Escolha seu Avatar:</label>
+                    <div class="avatar-selection" id="avatars-p2">
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '👨‍🚒')">👨‍🚒</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '👩‍🚀')">👩‍🚀</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '🧛‍♂️')">🧛‍♂️</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '🧟‍♀️')">🧟‍♀️</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '🤖')">🤖</div>
+                        <div class="avatar-btn" onclick="selecionarAvatar(2, '👽')">👽</div>
+                    </div>
+                </div>
+
+                <!-- CONFIGURAÇÃO DE RODADAS -->
+                <div class="input-group" style="margin-top: 25px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; border: 1px solid var(--card-border);">
+                    <label><i class="fa-solid fa-list-ol" style="color: var(--primary);"></i> Quantidade Total de Perguntas</label>
+                    <select id="select-rounds" class="form-control">
+                        <option value="5">5 Perguntas</option>
+                        <option value="10" selected>10 Perguntas</option>
+                        <option value="15">15 Perguntas</option>
+                        <option value="20">20 Perguntas</option>
+                    </select>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn btn-secondary btn-half" onclick="mudarTela('screen-menu')">Voltar</button>
+                    <button class="btn btn-primary btn-half" onclick="iniciarPartida()">Começar <i class="fa-solid fa-play"></i></button>
+                </div>
+            </div>
+
+            <!-- TELA DO JOGO -->
+            <div id="screen-game" class="screen">
+                
+                <div class="hud-top">
+                    <div class="player-score-box p1" id="hud-p1">
+                        <div class="pscore-avatar anim-idle" id="hud-av-1">👷</div>
+                        <div class="pscore-name" id="hud-nm-1">JOGADOR 1</div>
+                        <div class="pscore-val" id="hud-sc-1">0</div>
+                    </div>
+                    
+                    <div style="font-weight: 900; color: #64748b; font-size: 1.5rem;">VS</div>
+
+                    <div class="player-score-box p2" id="hud-p2">
+                        <div class="pscore-avatar anim-idle" id="hud-av-2">👩‍🚀</div>
+                        <div class="pscore-name" id="hud-nm-2">JOGADOR 2</div>
+                        <div class="pscore-val" id="hud-sc-2">0</div>
+                    </div>
+                </div>
+
+                <div class="turn-indicator" id="turn-display">Vez de Jogador 1</div>
+                
+                <div class="question-meta">
+                    <span class="badge" id="q-diff">FÁCIL</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.2);">Rodada <span id="q-round">1</span>/<span id="q-total">10</span></span>
+                </div>
+
+                <!-- PAINEL DE AJUDAS -->
+                <div class="lifelines-bar">
+                    <span style="color:#94a3b8; font-size:0.9rem; font-weight:600;">AJUDAS:</span>
+                    <button class="help-btn lamp" id="btn-help-lamp" onclick="usarAjuda('lamp')" title="Pedir ajuda ao Gênio"><i class="fa-solid fa-lightbulb"></i></button>
+                    <button class="help-btn brain" id="btn-help-brain" onclick="usarAjuda('brain')" title="Pedir ajuda a Einstein"><i class="fa-solid fa-brain"></i></button>
+                    <button class="help-btn robot" id="btn-help-robot" onclick="usarAjuda('robot')" title="Pedir ajuda à Inteligência Artificial"><i class="fa-solid fa-robot"></i></button>
+                </div>
+
+                <div class="question-box" id="question-text">Carregando pergunta...</div>
+
+                <div class="options-grid" id="options-container">
+                    <!-- Botões gerados via JS -->
+                </div>
+            </div>
+
+            <!-- TELA DE RESULTADO -->
+            <div id="screen-over" class="screen">
+                <h1 id="over-title">Fim de Jogo!</h1>
+                <p class="subtitle" id="over-subtitle">Veja o resultado da partida.</p>
+                
+                <div id="podium-area" class="podium" style="display: none;">
+                    <div class="podium-col" id="pod-2">
+                        <div class="podium-avatar" id="pod-av-2">👩‍🚀</div>
+                        <div class="podium-bar p-silver"><span id="pod-sc-2">0</span></div>
+                        <div class="pscore-name" style="margin-top: 10px;" id="pod-nm-2">NOME 2</div>
+                    </div>
+                    <div class="podium-col" id="pod-1">
+                        <div class="podium-avatar" id="pod-av-1">👷</div>
+                        <div class="podium-bar p-gold"><i class="fa-solid fa-crown" style="font-size: 1rem; margin-bottom: 5px;"></i><span id="pod-sc-1">0</span></div>
+                        <div class="pscore-name" style="margin-top: 10px;" id="pod-nm-1">NOME 1</div>
+                    </div>
+                </div>
+
+                <div id="single-result-area" style="display: none; margin: 30px 0;">
+                    <div class="pscore-avatar anim-idle" style="font-size: 4rem;" id="res-1p-av">👷</div>
+                    <div style="font-size: 4rem; font-weight: 900; color: var(--primary); font-family: 'Urbanist';" id="res-1p-sc">0</div>
+                    <p style="color: #94a3b8;">Perguntas respondidas com sucesso!</p>
+                </div>
+
+                <button class="btn btn-primary" onclick="mudarTela('screen-menu')">
+                    <i class="fa-solid fa-rotate-left"></i> Jogar Novamente
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- OVERLAY DA TORTA -->
+    <div id="pie-overlay">
+        <div class="pie-container">
+            <div class="player-face" id="anim-face">😐</div>
+            <div class="flying-pie">🥧</div>
+            <div class="cream-splat">
+                <div class="splat-text">SPLAT!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // BANCO DE QUESTÕES EXPANDIDO (Mais de 20 perguntas para suportar as rodadas)
+        const dbPerguntas = [
+            { q: "Qual item abaixo é considerado um Equipamento de Proteção Individual (EPI)?", o: ["Óculos de Segurança", "Cone de trânsito", "Extintor", "Placa de aviso"], a: 0, dif: "Fácil" },
+            { q: "O que a sigla 'CIPA' significa na segurança do trabalho?", o: ["Comissão Interna de Proteção Ambiental", "Comissão Interna de Prevenção de Acidentes", "Controle Interno de Perigos", "Controle de Incidentes"], a: 1, dif: "Fácil" },
+            { q: "Qual a principal função do protetor auricular?", o: ["Proteger os olhos", "Aparar cabelos", "Reduzir impacto de ruídos excessivos", "Evitar pancadas"], a: 2, dif: "Fácil" },
+            { q: "As luvas anticorte (Kevlar) são essenciais para qual tipo de risco?", o: ["Risco Biológico", "Risco Químico", "Risco Mecânico / Físico", "Risco Ergonômico"], a: 2, dif: "Fácil" },
+            { q: "Em caso de incêndio elétrico, qual extintor NÃO deve ser usado?", o: ["Gás Carbônico (CO2)", "Pó Químico Seco", "Água Líquida", "Halon"], a: 2, dif: "Médio" },
+            { q: "Qual Norma Regulamentadora (NR) trata exclusivamente do uso de EPIs?", o: ["NR-10", "NR-06", "NR-35", "NR-12"], a: 1, dif: "Médio" },
+            { q: "A cor amarela nas placas de sinalização de segurança indica:", o: ["Proibição", "Equipamento de Incêndio", "Atenção / Cuidado", "Informação Segura"], a: 2, dif: "Médio" },
+            { q: "A partir de qual altura é obrigatório o uso de cinto de segurança (NR-35)?", o: ["1.5 metros", "2.0 metros", "3.0 metros", "5.0 metros"], a: 1, dif: "Médio" },
+            { q: "O que é um 'Quase Acidente' (Near Miss)?", o: ["Um acidente com lesão leve", "Um incidente que não gerou danos, mas tinha potencial", "Um erro de documentação", "Um acidente fora da empresa"], a: 1, dif: "Médio" },
+            { q: "O que significa a sigla 'CAT'?", o: ["Comunicação de Acidente de Trabalho", "Centro de Atendimento ao Trabalhador", "Controle de Acesso Técnico", "Comissão de Avaliação de Tarefas"], a: 0, dif: "Difícil" },
+            { q: "Qual o prazo legal para a emissão da CAT em caso de acidente (sem óbito)?", o: ["Em até 24 horas", "Até o 1º dia útil seguinte ao acidente", "Até 3 dias úteis", "Imediatamente no mesmo minuto"], a: 1, dif: "Difícil" },
+            { q: "Qual o nível máximo de ruído (em dB) permitido para exposição de 8 horas sem EPI (NR-15)?", o: ["80 dB", "85 dB", "90 dB", "100 dB"], a: 1, dif: "Difícil" },
+            { q: "Qual mapa é utilizado para identificar os riscos presentes no ambiente de trabalho?", o: ["Mapa de Calor", "Mapa de Risco", "Mapa Tático", "Mapa Estratégico"], a: 1, dif: "Fácil" },
+            { q: "Qual destes profissionais é especialista em segurança do trabalho?", o: ["TST (Técnico de Segurança)", "Analista Financeiro", "Gestor de Tráfego", "Técnico de TI"], a: 0, dif: "Fácil" },
+            { q: "A ergonomia (NR-17) trata de qual tipo de adequação?", o: ["Química do ambiente", "Adequação do trabalho ao homem", "Proteção contra radiação", "Prevenção de incêndios"], a: 1, dif: "Médio" },
+            { q: "O que deve ser feito ao encontrar um EPI danificado?", o: ["Continuar usando com cuidado", "Tentar colar / consertar", "Solicitar a substituição imediata", "Guardar na gaveta"], a: 2, dif: "Fácil" },
+            { q: "A sigla 'PCMSO' refere-se ao controle de qual área?", o: ["Manutenção de Máquinas", "Saúde Ocupacional", "Controle Financeiro", "Segurança Patrimonial"], a: 1, dif: "Difícil" },
+            { q: "Em trabalhos em espaço confinado, qual equipamento avalia a atmosfera local?", o: ["Termômetro", "Barômetro", "Multigás / Explosímetro", "Decibelímetro"], a: 2, dif: "Difícil" },
+            { q: "O que é um extintor de classe K?", o: ["Para incêndios em cozinhas comerciais (óleos/gorduras)", "Para papéis e madeiras", "Para metais pirofóricos", "Para painéis elétricos"], a: 0, dif: "Difícil" },
+            { q: "Qual o principal objetivo de um DDS (Diálogo Diário de Segurança)?", o: ["Cobrar metas de produção", "Discutir salários", "Promover a conscientização preventiva", "Punir funcionários"], a: 2, dif: "Fácil" },
+            { q: "O sapato com biqueira de aço protege contra qual tipo de risco?", o: ["Risco químico", "Choque elétrico", "Queda de objetos pesados", "Temperaturas extremas"], a: 2, dif: "Fácil" },
+            { q: "O que é a 'SIPAT'?", o: ["Semana Interna de Prevenção de Acidentes do Trabalho", "Sistema Integrado de Proteção", "Serviço Interno de Produção", "Sindicato dos Profissionais Acidentados"], a: 0, dif: "Médio" },
+            { q: "Qual documento registra oficialmente os riscos ocupacionais da empresa?", o: ["LTCAT", "B] PGR", "C] PPP", "D] ASO"], a: 1, dif: "Médio" },
+            { q: "O ASO é emitido após qual procedimento?", o: ["Treinamento operacional", "B] Inspeção predial", "C] Exame médico ocupacional", "D] Auditoria interna"], a: 2, dif: "Fácil" },
+            { q: "Qual NR trata da segurança em instalações e serviços em eletricidade?", o: ["NR-18", "B] NR-06", "C] NR-10", "D] NR-33"], a: 2, dif: "Médio" },
+            { q: "O que significa a sigla 'EPC'?", o: ["Equipamento de Proteção Coletiva", "B] Equipamento Padrão de Controle", "C] Estudo Preventivo de Contenção", "D] Equipamento Particular Certificado"], a: 0, dif: "Fácil" },
+            { q: "Qual destes é um exemplo de EPC?", o: ["Capacete", "B] Luva nitrílica", "C] Guarda-corpo", "D] Óculos de segurança"], a: 2, dif: "Fácil" },
+            { q: "Qual a principal finalidade do aterramento elétrico?", o: ["Melhorar iluminação", "B] Reduzir consumo de energia", "C] Evitar choques elétricos", "D] Aumentar potência dos equipamentos"], a: 2, dif: "Médio" },
+            { q: "Qual gás é indispensável para a respiração humana em ambientes confinados?", o: ["Nitrogênio", "B] Oxigênio", "C] Gás carbônico", "D] Hidrogênio"], a: 1, dif: "Fácil" },
+            { q: "Qual é o objetivo principal da investigação de acidentes?", o: ["Encontrar culpados", "B] Aplicar punições", "C] Evitar recorrências", "D] Gerar advertências"], a: 2, dif: "Médio" },
+            { q: "Em qual situação o uso do respirador é recomendado?", o: ["Ambientes silenciosos", "B] Ambientes com poeira ou vapores", "C] Ambientes iluminados", "D] Ambientes administrativos"], a: 1, dif: "Fácil" },
+            { q: "O que significa trabalho em espaço confinado?", o: ["Trabalho em local aberto", "B] Trabalho em ambiente climatizado", "C] Trabalho em área não projetada para ocupação contínua", "D] Trabalho em altura"], a: 2, dif: "Difícil" },
+            { q: "Qual NR regulamenta os trabalhos em espaço confinado?", o: ["NR-12", "B] NR-33", "C] NR-18", "D] NR-05"], a: 1, dif: "Médio" },
+            { q: "O extintor de pó químico seco é indicado principalmente para incêndios de quais classes?", o: ["A e D", "B] B e C", "C] A e K", "D] Somente A"], a: 1, dif: "Médio" },
+            { q: "Qual exame é realizado antes do trabalhador iniciar suas atividades?", o: ["Demissional", "B] Retorno ao trabalho", "C] Admissional", "D] Periódico"], a: 2, dif: "Fácil" },
+            { q: "O que significa risco ergonômico?", o: ["Exposição a vírus", "B] Exposição a produtos químicos", "C] Problemas relacionados ao esforço físico e postura", "D] Risco de explosão"], a: 2, dif: "Médio" },
+            { q: "Qual é a cor padrão dos equipamentos de combate a incêndio?", o: ["Verde", "B] Azul", "C] Vermelho", "D] Amarelo"], a: 2, dif: "Fácil" },
+            { q: "Qual destes riscos pertence ao grupo dos riscos químicos?", o: ["Poeira", "B] Ruído", "C] Postura inadequada", "D] Queda de altura"], a: 0, dif: "Médio" },
+            { q: "O que deve ser feito antes de iniciar manutenção em máquina energizada?", o: ["Apenas avisar colegas", "B] Lubrificar equipamentos", "C] Realizar bloqueio e etiquetagem", "D] Desligar iluminação do setor"], a: 2, dif: "Difícil" },
+            { q: "Qual é o nome do documento que comprova a saúde ocupacional do trabalhador?", o: ["CAT", "B] ASO", "C] PPP", "D] LTCAT"], a: 1, dif: "Médio" },
+            { q: "O capacete de segurança protege principalmente contra:", o: ["Ruídos intensos", "B] Produtos químicos", "C] Impactos e queda de objetos", "D] Radiação solar"], a: 2, dif: "Fácil" },
+            { q: "Qual NR trata da segurança no trabalho em máquinas e equipamentos?", o: ["NR-12", "B] NR-35", "C] NR-06", "D] NR-01"], a: 0, dif: "Médio" },
+            { q: "A análise preliminar de risco (APR) serve para:", o: ["Calcular salários", "B] Identificar perigos antes da atividade", "C] Controlar estoque", "D] Registrar ponto eletrônico"], a: 1, dif: "Médio" },
+            { q: "Qual destes itens ajuda a prevenir quedas em trabalhos em altura?", o: ["Protetor solar", "B] Avental de raspa", "C] Linha de vida", "D] Respirador PFF2"], a: 2, dif: "Médio" },
+            { q: "O que significa a sigla 'LTCAT'?", o: ["Laudo Técnico das Condições Ambientais do Trabalho", "B] Levantamento Técnico Contra Acidentes de Trabalho", "C] Lista Técnica de Controle Ambiental Total", "D] Laudo de Treinamento e Controle Administrativo"], a: 0, dif: "Difícil" },
+            { q: "Qual é a principal função da ventilação industrial?", o: ["Melhorar decoração do ambiente", "B] Controlar contaminantes no ar", "C] Reduzir custos administrativos", "D] Aumentar iluminação"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento mede níveis de ruído no ambiente de trabalho?", o: ["Luxímetro", "B] Termômetro", "C] Decibelímetro", "D] Multímetro"], a: 2, dif: "Médio" },
+            { q: "O treinamento de integração de segurança deve ocorrer:", o: ["Após 1 ano de empresa", "B] Antes do início das atividades", "C] Apenas em caso de acidente", "D] Somente para supervisores"], a: 1, dif: "Fácil" },
+            { q: "Qual destes é considerado risco biológico?", o: ["Vírus e bactérias", "B] Ruído excessivo", "C] Calor intenso", "D] Vibração"], a: 0, dif: "Fácil" },
+            { q: "O que significa isolamento de área?", o: ["Separar funcionários por setor", "B] Restringir acesso a local perigoso", "C] Eliminar documentos antigos", "D] Fechar refeitórios"], a: 1, dif: "Fácil" },
+            { q: "Em caso de vazamento químico, qual deve ser a primeira atitude?", o: ["Ignorar o vazamento", "B] Aproximar-se sem proteção", "C] Isolar a área e comunicar responsáveis", "D] Jogar água imediatamente"], a: 2, dif: "Médio" },
+            { q: "Qual NR trata das condições e meio ambiente na construção civil?", o: ["NR-18", "B] NR-33", "C] NR-07", "D] NR-15"], a: 0, dif: "Médio" },
+            { q: "O que representa a cor verde na sinalização de segurança?", o: ["Proibição", "B] Alerta químico", "C] Segurança e primeiros socorros", "D] Risco elétrico"], a: 2, dif: "Médio" },
+            { q: "O respirador PFF2 é utilizado para proteção contra:", o: ["Radiação ionizante", "B] Partículas e aerossóis", "C] Queda de objetos", "D] Choques elétricos"], a: 1, dif: "Médio" },
+            { q: "Qual a função do guarda-corpo?", o: ["Melhorar ventilação", "B] Evitar quedas de pessoas", "C] Reduzir ruído", "D] Organizar ferramentas"], a: 1, dif: "Fácil" },
+            { q: "Qual documento contém o histórico laboral do trabalhador?", o: ["PPP", "B] CAT", "C] APR", "D] DDS"], a: 0, dif: "Difícil" },
+            { q: "O que significa a sigla 'PPP'?", o: ["Programa Padrão de Prevenção", "B] Perfil Profissiográfico Previdenciário", "C] Plano Particular de Proteção", "D] Processo Preventivo Profissional"], a: 1, dif: "Difícil" },
+            { q: "O principal objetivo da sinalização de segurança é:", o: ["Decorar o ambiente", "B] Melhorar produtividade", "C] Alertar e orientar sobre riscos", "D] Reduzir custos operacionais"], a: 2, dif: "Fácil" },
+            { q: "Qual é a finalidade do bloqueio de energia (LOTO)?", o: ["Economizar energia", "B] Impedir religamento acidental de máquinas", "C] Melhorar desempenho de motores", "D] Controlar acesso de visitantes"], a: 1, dif: "Difícil" },
+            { q: "O que é considerado ato inseguro?", o: ["Defeito em equipamento", "B] Condição climática adversa", "C] Comportamento que coloca a segurança em risco", "D] Ruído industrial"], a: 2, dif: "Médio" },
+            { q: "Qual destes exames é realizado periodicamente durante o contrato de trabalho?", o: ["Admissional", "B] Periódico", "C] Demissional", "D] Retorno ao trabalho"], a: 1, dif: "Fácil" },
+            { q: "Qual tipo de incêndio envolve líquidos inflamáveis?", o: ["Classe A", "B] Classe B", "C] Classe C", "D] Classe D"], a: 1, dif: "Médio" },
+            { q: "O que deve ser verificado antes do uso de uma escada portátil?", o: ["Apenas a cor da escada", "B] Estado de conservação e estabilidade", "C] Marca do fabricante apenas", "D] Peso do supervisor"], a: 1, dif: "Fácil" },
+            { q: "Qual é a principal função da CIPA?", o: ["Organizar festas internas", "B] Fiscalizar salários", "C] Prevenir acidentes e doenças ocupacionais", "D] Controlar produção"], a: 2, dif: "Médio" },
+            { q: "O que significa condição insegura?", o: ["Atitude perigosa do trabalhador", "B] Situação física do ambiente que oferece risco", "C] Treinamento inadequado apenas", "D] Jornada reduzida"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento é utilizado para proteção facial durante soldagem?", o: ["Capacete de obra", "B] Máscara de solda", "C] Protetor auricular", "D] Avental plástico"], a: 1, dif: "Fácil" },
+            { q: "O que deve ser feito em caso de princípio de incêndio?", o: ["Entrar em pânico", "B] Ignorar e continuar trabalhando", "C] Acionar alarme e utilizar equipamento adequado se treinado", "D] Esconder-se no local"], a: 2, dif: "Médio" },
+            { q: "Qual destes fatores pode causar fadiga no trabalho?", o: ["Pausas adequadas", "B] Boa ergonomia", "C] Jornadas excessivas e esforço repetitivo", "D] Ambiente organizado"], a: 2, dif: "Médio" },
+            { q: "Qual é a validade do treinamento de NR-35 em regra geral?", o: ["6 meses", "B] 1 ano", "C] 2 anos", "D] 5 anos"], a: 2, dif: "Difícil" },
+            { q: "Qual a principal função do extintor de CO2?", o: ["Resfriar metais", "B] Combater incêndios elétricos", "C] Apagar fogo em madeira molhada", "D] Neutralizar gases tóxicos"], a: 1, dif: "Médio" },
+            { q: "Qual risco está associado à exposição prolongada ao calor?", o: ["Hipotermia", "B] Insolação e desidratação", "C] Fratura óssea", "D] Choque elétrico"], a: 1, dif: "Médio" },
+            { q: "O que é evacuação de emergência?", o: ["Processo de admissão de funcionários", "B] Saída organizada e segura de pessoas em situação de risco", "C] Limpeza de máquinas industriais", "D] Transporte de materiais perigosos"], a: 1, dif: "Fácil" },
+            { q: "Qual NR estabelece as disposições gerais de segurança e saúde no trabalho?", o: ["NR-01", "NR-05", "NR-06", "NR-09"], a: 0, dif: "Fácil" },
+            { q: "O que significa a sigla 'PGR'?", o: ["Programa de Gerenciamento de Riscos", "Plano Geral de Resgate", "Programa Geral Regulador", "Procedimento de Gestão Rápida"], a: 0, dif: "Médio" },
+            { q: "Qual equipamento protege os olhos contra partículas volantes?", o: ["Máscara descartável", "Óculos de proteção", "Avental térmico", "Protetor solar"], a: 1, dif: "Fácil" },
+            { q: "Qual é a função da FISPQ?", o: ["Registrar ponto eletrônico", "Informar riscos de produtos químicos", "Controlar entrada de visitantes", "Medir temperatura corporal"], a: 1, dif: "Difícil" },
+            { q: "O que significa APR?", o: ["Avaliação Preventiva de Riscos", "Análise Preliminar de Risco", "Ação Preventiva Regulamentada", "Auditoria Primária de Rotina"], a: 1, dif: "Médio" },
+            { q: "Qual tipo de luva é indicada para produtos químicos?", o: ["Luva de raspa", "Luva de algodão", "Luva nitrílica", "Luva térmica"], a: 2, dif: "Médio" },
+            { q: "O que caracteriza um acidente típico?", o: ["Acidente fora do trabalho", "Acidente durante atividade laboral", "Acidente doméstico", "Acidente em férias"], a: 1, dif: "Médio" },
+            { q: "Qual cor indica proibição na sinalização de segurança?", o: ["Verde", "Azul", "Vermelho", "Branco"], a: 2, dif: "Fácil" },
+            { q: "O que é risco físico?", o: ["Exposição a fungos", "Exposição a ruído, calor ou vibração", "Exposição a vírus", "Esforço repetitivo"], a: 1, dif: "Médio" },
+            { q: "Qual documento descreve procedimentos de emergência?", o: ["Plano de Emergência", "ASO", "PPP", "CAT"], a: 0, dif: "Fácil" },
+            { q: "Qual NR trata de inflamáveis e combustíveis?", o: ["NR-16", "NR-20", "NR-22", "NR-24"], a: 1, dif: "Médio" },
+            { q: "O extintor classe A é indicado para:", o: ["Equipamentos elétricos", "Líquidos inflamáveis", "Materiais sólidos combustíveis", "Metais inflamáveis"], a: 2, dif: "Médio" },
+            { q: "Qual equipamento protege contra quedas em altura?", o: ["Respirador semifacial", "Talabarte", "Capacete de aba frontal", "Protetor facial"], a: 1, dif: "Médio" },
+            { q: "Qual é a principal função do SESMT?", o: ["Gerenciar produção", "Promover saúde e segurança no trabalho", "Realizar auditoria fiscal", "Emitir folha salarial"], a: 1, dif: "Difícil" },
+            { q: "O que significa a sigla 'SESMT'?", o: ["Serviço Especializado em Segurança e Medicine do Trabalho", "Sistema Especial de Saúde Mecânica do Trabalho", "Serviço Estadual de Segurança Técnica", "Setor Especializado em Serviços Manuais"], a: 0, dif: "Difícil" },
+            { q: "Qual destes é um risco ergonômico?", o: ["Radiação ionizante", "Levantamento excessivo de peso", "Bactérias", "Poeira mineral"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento mede iluminação no ambiente?", o: ["Luxímetro", "Termohigrômetro", "Decibelímetro", "Manômetro"], a: 0, dif: "Médio" },
+            { q: "Em qual documento devem constar os EPIs entregues ao trabalhador?", o: ["Ficha de EPI", "Contracheque", "CAT", "PPP"], a: 0, dif: "Fácil" },
+            { q: "Qual a função do respirador com filtro químico?", o: ["Proteger contra impactos", "Filtrar gases e vapores", "Evitar ruídos", "Reduzir calor corporal"], a: 1, dif: "Médio" },
+            { q: "O que significa evacuação parcial?", o: ["Saída apenas de áreas afetadas", "Saída de todos da empresa", "Interrupção do almoço", "Isolamento do almoxarifado"], a: 0, dif: "Médio" },
+            { q: "Qual o principal objetivo da NR-10?", o: ["Controle ambiental", "Segurança em eletricidade", "Ergonomia industrial", "Transporte de cargas"], a: 1, dif: "Médio" },
+            { q: "O que é ato abaixo do padrão?", o: ["Procedimento seguro", "Conduta insegura que aumenta riscos", "Treinamento obrigatório", "Controle médico"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento protege contra respingos químicos no rosto?", o: ["Protetor auricular", "Escudo facial", "Colete refletivo", "Botina de couro"], a: 1, dif: "Fácil" },
+            { q: "O que é incêndio classe C?", o: ["Incêndio em metais", "Incêndio em líquidos inflamáveis", "Incêndio em equipamentos energizados", "Incêndio em papel"], a: 2, dif: "Médio" },
+            { q: "Qual documento contém dados sobre agentes nocivos para aposentadoria especial?", o: ["PPP", "Ordem de serviço", "APR", "DDS"], a: 0, dif: "Difícil" },
+            { q: "Qual a principal função do cinto paraquedista?", o: ["Melhorar postura", "Sustentar ferramentas", "Proteger contra quedas", "Evitar calor excessivo"], a: 2, dif: "Fácil" },
+            { q: "Qual destes é considerado risco mecânico?", o: ["Prensagem em máquinas", "Bactérias", "Calor excessivo", "Poeira química"], a: 0, dif: "Médio" },
+            { q: "Qual é a função da ordem de serviço em segurança?", o: ["Liberar pagamento", "Informar riscos e orientações ao trabalhador", "Organizar estoque", "Programar férias"], a: 1, dif: "Médio" },
+            { q: "O que é brigada de incêndio?", o: ["Grupo de vigilância patrimonial", "Equipe treinada para emergências", "Comissão eleitoral da empresa", "Time de manutenção elétrica"], a: 1, dif: "Fácil" },
+            { q: "Qual é a finalidade do detector multigás?", o: ["Medir pressão hidráulica", "Detectar gases perigosos", "Medir luminosidade", "Verificar tensão elétrica"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento protege contra projeção de partículas durante lixamento?", o: ["Óculos de segurança", "Colete refletivo", "Respirador autônomo", "Botina impermeável"], a: 0, dif: "Fácil" },
+            { q: "Qual é a principal causa de acidentes por escorregamento?", o: ["Piso molhado ou oleoso", "Excesso de iluminação", "Uso de protetor auricular", "Temperatura baixa"], a: 0, dif: "Fácil" },
+            { q: "O que é risco de esmagamento?", o: ["Exposição ao frio", "Compressão do corpo por objetos ou máquinas", "Contato com fungos", "Exposição a ruídos"], a: 1, dif: "Médio" },
+            { q: "Qual item é obrigatório em rotas de fuga?", o: ["Televisores", "Sinalização de saída", "Equipamentos de produção", "Armários metálicos"], a: 1, dif: "Fácil" },
+            { q: "O que significa incidente?", o: ["Evento sem potencial de dano", "Evento relacionado ao trabalho que pode gerar danos", "Apenas acidente fatal", "Falha administrative"], a: 1, dif: "Médio" },
+            { q: "Qual tipo de máscara é mais indicada para fumos metálicos?", o: ["Máscara cirúrgica", "Respirador PFF2/PFF3", "Máscara de tecido", "Protetor facial simples"], a: 1, dif: "Médio" },
+            { q: "O que é permissão de trabalho (PT)?", o: ["Documento para atividades de risco controlado", "Folha de pagamento", "Registro de férias", "Controle de produção"], a: 0, dif: "Difícil" },
+            { q: "Qual é a principal função do corrimão?", o: ["Melhorar decoração", "Evitar quedas em escadas e rampas", "Organizar materiais", "Reduzir ruído"], a: 1, dif: "Fácil" },
+            { q: "Qual risco está relacionado à vibração excessiva?", o: ["Risco químico", "Risco biológico", "Risco físico", "Risco administrativo"], a: 2, dif: "Médio" },
+            { q: "O que deve ser feito ao perceber cheiro de gás?", o: ["Acender fósforo", "Isolar área e comunicar imediatamente", "Continuar trabalhando normalmente", "Ligar ventilador comum"], a: 1, dif: "Médio" },
+            { q: "Qual é a finalidade do simulador de emergência?", o: ["Testar equipamentos de produção", "Treinar respostas em situações críticas", "Controlar frequência", "Fazer manutenção elétrica"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento protege os pés contra perfuração?", o: ["Botina com palmilha de aço", "Chinelo antiderrapante", "Meia térmica", "Sandália aberta"], a: 0, dif: "Médio" },
+            { q: "O que caracteriza risco químico?", o: ["Exposição a substâncias nocivas", "Trabalho repetitivo", "Queda de materiais", "Exposição a bactérias"], a: 0, dif: "Médio" },
+            { q: "Qual a principal função da sinalização luminosa de emergência?", o: ["Decorar ambiente", "Orientar evacuação em falta de energia", "Melhorar produtividade", "Reduzir calor"], a: 1, dif: "Médio" },
+            { q: "Qual exame é realizado na saída definitiva do trabalhador?", o: ["Admissional", "Periódico", "Demissional", "Mudança de função"], a: 2, dif: "Fácil" },
+            { q: "O que é zona de perigo elétrica?", o: ["Área administrativa", "Região próxima a partes energizadas", "Área de descanso", "Almoxarifado químico"], a: 1, dif: "Difícil" },
+            { q: "Qual é a função do abafador tipo concha?", o: ["Proteger contra poeira", "Atenuar ruídos intensos", "Evitar queimaduras", "Filtrar vapores"], a: 1, dif: "Fácil" },
+            { q: "Qual risco existe em cabos elétricos desencapados?", o: ["Contaminação biológica", "Choque elétrico", "Intoxicação alimentar", "Insolação"], a: 1, dif: "Fácil" },
+            { q: "O que é ginástica laboral?", o: ["Competição esportiva", "Exercícios realizados no ambiente de trabalho", "Fiscalização médica", "Procedimento operacional"], a: 1, dif: "Fácil" },
+            { q: "Qual documento libera trabalho em espaço confinado?", o: ["Ordem bancária", "Permissão de Entrada e Trabalho", "PPP", "ASO"], a: 1, dif: "Difícil" },
+            { q: "Qual é a principal função do lava-olhos de emergência?", o: ["Higienização comum", "Limpeza rápida em caso de contaminação ocular", "Resfriamento corporal", "Limpeza de ferramentas"], a: 1, dif: "Médio" },
+            { q: "O que é risco de queda ao mesmo nível?", o: ["Queda em altura", "Tropeços e escorregões no piso", "Queda de andaime", "Colisão de veículos"], a: 1, dif: "Fácil" },
+            { q: "Qual é a principal objetivo da inspeção de segurança?", o: ["Punir trabalhadores", "Identificar condições inseguras", "Aumentar metas", "Controlar folha de pagamento"], a: 1, dif: "Médio" },
+            { q: "Qual equipamento é indicado para combate a incêndio em líquidos inflamáveis?", o: ["Água pressurizada", "Espuma mecânica", "Mangueira de jardim", "Areia seca apenas"], a: 1, dif: "Difícil" },
+            { q: "O que significa risco ocupacional?", o: ["Perigo existente no ambiente de trabalho", "Benefício previdenciário", "Plano de saúde", "Controle financeiro"], a: 0, dif: "Fácil" }
+        ];
+
+        // ESTADO DO JOGO
+        let numPlayers = 1;
+        let players = [ 
+            { nome: '', avatar: '👷', score: 0, helps: { lamp: true, brain: true, robot: true } }, 
+            { nome: '', avatar: '👩‍🚀', score: 0, helps: { lamp: true, brain: true, robot: true } } 
+        ];
+        let perguntasDisponiveis = [];
+        let indexAtual = 0;
+        let turno = 0; // 0 = P1, 1 = P2
+        let rodadasMaximas = 10;
+
+        function mudarTela(idTela) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(idTela).classList.add('active');
+        }
+
+        function irParaSetup(modo) {
+            numPlayers = modo;
+            
+            document.querySelectorAll('.avatar-btn').forEach(btn => {
+                btn.classList.remove('selected-p1', 'selected-p2', 'selected-1p');
+            });
+
+            if (modo === 1) {
+                document.getElementById('setup-title').innerText = "Seu Personagem";
+                document.getElementById('label-p1').innerHTML = `<i class="fa-solid fa-user" style="color: var(--primary)"></i> Seu Nome`;
+                document.getElementById('setup-divider').style.display = 'none';
+                document.getElementById('setup-p2-area').style.display = 'none';
+                document.getElementById('hud-p2').style.display = 'none';
+                document.querySelector('.hud-top').style.justifyContent = 'center';
+            } else {
+                document.getElementById('setup-title').innerText = "Criar Personagens";
+                document.getElementById('label-p1').innerHTML = `<i class="fa-solid fa-user" style="color: var(--p1-color)"></i> Nome do Jogador 1`;
+                document.getElementById('setup-divider').style.display = 'block';
+                document.getElementById('setup-p2-area').style.display = 'block';
+                document.getElementById('hud-p2').style.display = 'flex';
+                document.querySelector('.hud-top').style.justifyContent = 'space-between';
+            }
+            mudarTela('screen-setup');
+        }
+
+        function selecionarAvatar(playerNum, emoji) {
+            players[playerNum - 1].avatar = emoji;
+            const container = document.getElementById(`avatars-p${playerNum}`);
+            const classToAdd = numPlayers === 1 ? 'selected-1p' : `selected-p${playerNum}`;
+            
+            container.querySelectorAll('.avatar-btn').forEach(btn => btn.classList.remove('selected-p1', 'selected-p2', 'selected-1p'));
+            event.currentTarget.classList.add(classToAdd);
+        }
+
+        function iniciarPartida() {
+            players[0].nome = document.getElementById('input-p1').value.trim() || "Jogador 1";
+            players[0].score = 0;
+            players[0].helps = { lamp: true, brain: true, robot: true };
+            
+            if (numPlayers === 2) {
+                players[1].nome = document.getElementById('input-p2').value.trim() || "Jogador 2";
+                players[1].score = 0;
+                players[1].helps = { lamp: true, brain: true, robot: true };
+            }
+
+            // Define a quantidade de rodadas com base no Select
+            rodadasMaximas = parseInt(document.getElementById('select-rounds').value);
+            document.getElementById('q-total').innerText = rodadasMaximas;
+
+            document.getElementById('hud-nm-1').innerText = players[0].nome;
+            document.getElementById('hud-av-1').innerText = players[0].avatar;
+            document.getElementById('hud-sc-1').innerText = "0";
+            
+            if (numPlayers === 2) {
+                document.getElementById('hud-nm-2').innerText = players[1].nome;
+                document.getElementById('hud-av-2').innerText = players[1].avatar;
+                document.getElementById('hud-sc-2').innerText = "0";
+            }
+
+            perguntasDisponiveis = [...dbPerguntas].sort(() => Math.random() - 0.5);
+            indexAtual = 0;
+            turno = 0;
+
+            mudarTela('screen-game');
+            prepararRodada();
+        }
+
+        function prepararRodada() {
+            if (indexAtual >= rodadasMaximas || indexAtual >= perguntasDisponiveis.length) {
+                finalizarPartida();
+                return;
+            }
+
+            const displayTurn = document.getElementById('turn-display');
+            const hudP1 = document.getElementById('hud-p1');
+            const hudP2 = document.getElementById('hud-p2');
+            
+            hudP1.classList.remove('active-turn');
+            hudP2.classList.remove('active-turn');
+
+            if (numPlayers === 1) {
+                displayTurn.innerText = "Sua Vez!";
+                displayTurn.className = "turn-indicator turn-1p";
+                hudP1.classList.add('active-turn');
+            } else {
+                if (turno === 0) {
+                    displayTurn.innerText = `Vez de ${players[0].nome}`;
+                    displayTurn.className = "turn-indicator turn-p1";
+                    hudP1.classList.add('active-turn');
+                } else {
+                    displayTurn.innerText = `Vez de ${players[1].nome}`;
+                    displayTurn.className = "turn-indicator turn-p2";
+                    hudP2.classList.add('active-turn');
+                }
+            }
+
+            document.getElementById('q-round').innerText = indexAtual + 1;
+            
+            atualizarBotoesAjuda(); // Atualiza botões de ajuda do jogador atual
+
+            const p = perguntasDisponiveis[indexAtual];
+            document.getElementById('question-text').innerText = p.q;
+            
+            const bDiff = document.getElementById('q-diff');
+            bDiff.innerText = p.dif;
+            bDiff.className = `badge badge-${p.dif.toLowerCase()}`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            const letras = ["A", "B", "C", "D"];
+
+            p.o.forEach((texto, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.onclick = () => verificarResposta(btn, idx, p.a);
+                btn.innerHTML = `
+                    <div class="option-letter">${letras[idx]}</div>
+                    <div class="option-text">${texto}</div>
+                    <i class="fa-solid fa-check correct-icon"></i>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        /* ----- SISTEMA DE AJUDAS ----- */
+        function atualizarBotoesAjuda() {
+            let ajudas = players[turno].helps;
+            ['lamp', 'brain', 'robot'].forEach(tipo => {
+                let btn = document.getElementById(`btn-help-${tipo}`);
+                if(ajudas[tipo]) {
+                    btn.classList.remove('used');
+                    btn.disabled = false;
+                } else {
+                    btn.classList.add('used');
+                    btn.disabled = true;
+                }
+            });
+        }
+
+        function usarAjuda(tipo) {
+            let ajudas = players[turno].helps;
+            if(!ajudas[tipo]) return; // Já usou
+
+            // Marca como usada e desativa botão visualmente
+            ajudas[tipo] = false;
+            document.getElementById(`btn-help-${tipo}`).classList.add('used');
+            document.getElementById(`btn-help-${tipo}`).disabled = true;
+
+            // Busca a resposta certa
+            const p = perguntasDisponiveis[indexAtual];
+            const letras = ["A", "B", "C", "D"];
+            const respostaCerta = letras[p.a];
+            const textoResposta = p.o[p.a];
+
+            // Configura o modal dependendo do ajudante
+            const avatar = document.getElementById('hm-avatar');
+            const title = document.getElementById('hm-title');
+            const msg = document.getElementById('hm-msg');
+            
+            const pNome = players[turno].nome;
+
+            if (tipo === 'lamp') {
+                avatar.innerText = "🧞‍♂️";
+                title.innerText = "O Gênio da Lâmpada diz:";
+                title.style.color = "#fbbf24";
+                msg.innerHTML = `Seu pedido é uma ordem, <b>${pNome}</b>!<br><br>A alternativa correta é a letra <b>${respostaCerta}</b>.<br>(${textoResposta})`;
+            } else if (tipo === 'brain') {
+                avatar.innerText = "👨‍🔬";
+                title.innerText = "Einstein calculou:";
+                title.style.color = "#ec4899";
+                msg.innerHTML = `É uma questão de lógica e física, <b>${pNome}</b>.<br><br>Sem dúvida, a resposta é a letra <b>${respostaCerta}</b>.<br>(${textoResposta})`;
+            } else if (tipo === 'robot') {
+                avatar.innerText = "🤖";
+                title.innerText = "A Inteligência Artificial analisou:";
+                title.style.color = "#3b82f6";
+                msg.innerHTML = `Processando base de dados... 100% concluído.<br><br>A probabilidade de acerto está na alternativa <b>${respostaCerta}</b>.<br>(${textoResposta})`;
+            }
+
+            document.getElementById('helper-modal').style.display = 'flex';
+        }
+
+        function fecharModalAjuda() {
+            document.getElementById('helper-modal').style.display = 'none';
+        }
+        /* ----------------------------- */
+
+        function verificarResposta(btnClicado, idSelecionado, idCorreto) {
+            document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+            if (idSelecionado === idCorreto) {
+                btnClicado.classList.add('correct');
+                players[turno].score++;
+                document.getElementById(`hud-sc-${turno + 1}`).innerText = players[turno].score;
+
+                setTimeout(() => {
+                    avancarTurno();
+                }, 1500);
+            } else {
+                dispararTortada(players[turno].avatar, () => {
+                    avancarTurno();
+                });
+            }
+        }
+
+        function avancarTurno() {
+            indexAtual++;
+            if (numPlayers === 2) {
+                turno = turno === 0 ? 1 : 0;
+            }
+            prepararRodada();
+        }
+
+        function dispararTortada(avatarFace, callbackEnd) {
+            const overlay = document.getElementById('pie-overlay');
+            const main = document.getElementById('main-container');
+            
+            document.getElementById('anim-face').innerText = avatarFace;
+            
+            overlay.style.display = 'flex';
+            overlay.classList.add('animate-pie');
+            main.classList.add('screen-shake');
+
+            setTimeout(() => {
+                document.getElementById('anim-face').innerText = "😵";
+            }, 500);
+
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                overlay.classList.remove('animate-pie');
+                main.classList.remove('screen-shake');
+                if (callbackEnd) callbackEnd();
+            }, 2500);
+        }
+
+        function finalizarPartida() {
+            mudarTela('screen-over');
+
+            if (numPlayers === 1) {
+                document.getElementById('podium-area').style.display = 'none';
+                document.getElementById('single-result-area').style.display = 'block';
+                document.getElementById('res-1p-av').innerText = players[0].avatar;
+                document.getElementById('res-1p-sc').innerText = players[0].score;
+                document.getElementById('over-title').innerText = "Fim do Desafio!";
+                
+                let msg = "Você levou muitas tortadas!";
+                if(players[0].score === rodadasMaximas) msg = "Perfeito! Você escapou de todas as tortas!";
+                else if (players[0].score >= (rodadasMaximas / 2)) msg = "Foi muito bem, mas ainda se sujou um pouco.";
+                document.getElementById('over-subtitle').innerText = msg;
+
+            } else {
+                document.getElementById('podium-area').style.display = 'flex';
+                document.getElementById('single-result-area').style.display = 'none';
+                document.getElementById('over-title').innerText = "Fim do Duelo!";
+
+                const p1 = players[0];
+                const p2 = players[1];
+                const pod1 = document.getElementById('pod-1');
+                const pod2 = document.getElementById('pod-2');
+
+                if (p1.score > p2.score) {
+                    document.getElementById('over-subtitle').innerText = `${p1.nome} venceu a batalha!`;
+                    preencherPodio(pod1, p1, 'p-gold');
+                    preencherPodio(pod2, p2, 'p-silver');
+                } else if (p2.score > p1.score) {
+                    document.getElementById('over-subtitle').innerText = `${p2.nome} venceu a batalha!`;
+                    preencherPodio(pod1, p2, 'p-gold');
+                    preencherPodio(pod2, p1, 'p-silver');
+                } else {
+                    document.getElementById('over-subtitle').innerText = "Deu Empate! Ambos levaram tortadas iguais.";
+                    preencherPodio(pod1, p1, 'p-tie');
+                    preencherPodio(pod2, p2, 'p-tie');
+                }
+            }
+        }
+
+        function preencherPodio(element, playerData, colorClass) {
+            element.querySelector('.podium-avatar').innerText = playerData.avatar;
+            element.querySelector('.pscore-name').innerText = playerData.nome;
+            element.querySelector('span').innerText = playerData.score;
+            element.querySelector('.podium-bar').className = `podium-bar ${colorClass}`;
+        }
+    </script>
+</body>
+</html>
